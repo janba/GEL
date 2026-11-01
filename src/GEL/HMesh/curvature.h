@@ -124,18 +124,24 @@ namespace HMesh
      * @return PrincipalCurvatures struct with directions and values.
      * 
      * The principal curvatures come from a paraboloid fitted to the vertex.
-     * The samples are the 1-ring. Each link edge can also contribute the vertex
-     * opposite the center, when that face and vertex exist. A boundary edge has
-     * none, and that sample is left out. When weights are on, sample i has
-     * Gaussian weight exp(-d_i^2 / d2), where d_i is its distance from the
-     * vertex and d2 is the mean squared distance of the 1-ring. Otherwise every
-     * sample has weight one. From the fit a 2x2 shape operator is formed.
+     * By default the samples are the 1-ring, each sample has a Gaussian weight,
+     * and the fit uses only the quadratic terms. Each link edge can also
+     * contribute the vertex opposite the center, when that face and vertex exist.
+     * A boundary edge has none, and that sample is left out. When weights are on,
+     * sample i has Gaussian weight exp(-d_i^2 / d2), where d_i is its distance
+     * from the vertex and d2 is the mean squared distance of the 1-ring.
+     * Otherwise every sample has weight one. The fitted polynomial is
+     * z = su x + sv y + (1/2) cu x^2 + cuv x y + (1/2) cv y^2.
+     * With linear terms off, su and sv are zero and only the quadratic terms
+     * are fitted. From the fit a 2x2 shape operator is formed.
      * @param use_opposite_vertices Include the vertex across each link edge.
      * @param use_weights Weight each sample by the Gaussian of its distance.
+     * @param use_linear_terms Fit the linear terms together with the quadratic terms.
      */
     PrincipalCurvatures principal_curvatures(const Manifold& m, VertexID v,
-                                              bool use_opposite_vertices = true,
-                                              bool use_weights = true);
+                                              bool use_opposite_vertices = false,
+                                              bool use_weights = true,
+                                              bool use_linear_terms = false);
 
 
     /**

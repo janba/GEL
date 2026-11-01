@@ -234,7 +234,7 @@ namespace HMesh
     
     
     void curvature_tensor_paraboloid(const Manifold& m, VertexID v, Mat2x2d& curv_tensor, Mat3x3d& frame,
-                                      bool use_opposite_vertices, bool use_weights)
+                                      bool use_opposite_vertices, bool use_weights, bool use_linear_terms)
     {
         // Tangent frame of the mesh normal. Rows map world coordinates into this frame.
         Vec3d norm = Vec3d(normal(m, v));
@@ -296,33 +296,62 @@ namespace HMesh
 
         // z = su x + sv y + (1/2) cu x^2 + cuv x y + (1/2) cv y^2.
         // The linear terms travel with the quadratic ones. A separate plane fit
-        // absorbs curvature wherever the 1-ring is not centrosymmetric.
-        vector<VecN<5>> rows(N);
-        vector<double> rhs(N);
-        for (int n = 0; n < N; ++n) {
-            const Vec3d p = frame * (points[n] - centre);
-            const double x = p[0];
-            const double y = p[1];
-            // Optional Gaussian weights. The row scale sqrt(w) makes the solver
-            // minimize sum w r^2. With weights off, every sample has weight 1.
-            // w = exp(-dist^2 / mean 1-ring dist^2).
-            const double dist2 = dot(p, p);
-            const double weight = (use_weights && mean_sq > 0.0) ? std::exp(-dist2 / mean_sq) : 1.0;
-            const double scale = std::sqrt(weight);
-            rows[n] = VecN<5>(0);
-            rows[n][0] = scale * x;
-            rows[n][1] = scale * y;
-            rows[n][2] = scale * 0.5 * x * x;
-            rows[n][3] = scale * x * y;
-            rows[n][4] = scale * 0.5 * y * y;
-            rhs[n] = scale * p[2];
+        // absorbs curvature wherever the 1-ring is not centrosymmetric. With
+        // the linear terms left out, su and sv stay zero and only cu, cuv, and
+        // cv are solved.
+        // Optional Gaussian weights. The row scale sqrt(w) makes the solver
+        // minimize sum w r^2. With weights off, every sample has weight 1.
+        // w = exp(-dist^2 / mean 1-ring dist^2).
+        double su = 0.0;
+        double sv = 0.0;
+        double cu = 0.0;
+        double cuv = 0.0;
+        double cv = 0.0;
+        if (use_linear_terms) {
+            vector<VecN<5>> rows(N);
+            vector<double> rhs(N);
+            for (int n = 0; n < N; ++n) {
+                const Vec3d p = frame * (points[n] - centre);
+                const double x = p[0];
+                const double y = p[1];
+                const double dist2 = dot(p, p);
+                const double weight = (use_weights && mean_sq > 0.0) ? std::exp(-dist2 / mean_sq) : 1.0;
+                const double scale = std::sqrt(weight);
+                rows[n] = VecN<5>(0);
+                rows[n][0] = scale * x;
+                rows[n][1] = scale * y;
+                rows[n][2] = scale * 0.5 * x * x;
+                rows[n][3] = scale * x * y;
+                rows[n][4] = scale * 0.5 * y * y;
+                rhs[n] = scale * p[2];
+            }
+            const VecN<5> coef = ls_solve(rows, rhs);
+            su = coef[0];
+            sv = coef[1];
+            cu = coef[2];
+            cuv = coef[3];
+            cv = coef[4];
+        } else {
+            vector<VecN<3>> rows(N);
+            vector<double> rhs(N);
+            for (int n = 0; n < N; ++n) {
+                const Vec3d p = frame * (points[n] - centre);
+                const double x = p[0];
+                const double y = p[1];
+                const double dist2 = dot(p, p);
+                const double weight = (use_weights && mean_sq > 0.0) ? std::exp(-dist2 / mean_sq) : 1.0;
+                const double scale = std::sqrt(weight);
+                rows[n] = VecN<3>(0);
+                rows[n][0] = scale * 0.5 * x * x;
+                rows[n][1] = scale * x * y;
+                rows[n][2] = scale * 0.5 * y * y;
+                rhs[n] = scale * p[2];
+            }
+            const VecN<3> coef = ls_solve(rows, rhs);
+            cu = coef[0];
+            cuv = coef[1];
+            cv = coef[2];
         }
-        const VecN<5> coef = ls_solve(rows, rhs);
-        const double su = coef[0];
-        const double sv = coef[1];
-        const double cu = coef[2];
-        const double cuv = coef[3];
-        const double cv = coef[4];
 
         // First and second fundamental forms of the graph at the vertex.
         // The shape operator below uses the outward-sphere sign of the old
@@ -361,11 +390,11 @@ namespace HMesh
     }
 
     PrincipalCurvatures principal_curvatures(const Manifold& m, VertexID v, bool use_opposite_vertices,
-                                             bool use_weights) {
+                                             bool use_weights, bool use_linear_terms) {
 
         Mat2x2d tensor;
         Mat3x3d frame;
-        curvature_tensor_paraboloid(m, v, tensor, frame, use_opposite_vertices, use_weights);
+        curvature_tensor_paraboloid(m, v, tensor, frame, use_opposite_vertices, use_weights, use_linear_terms);
         
         Mat2x2d Q, L;
         eigensolution_2x2(tensor, Q, L);

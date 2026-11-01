@@ -368,21 +368,26 @@ class Manifold:
         the barycentric area. The sign is positive if the mean curvature normal
         points in the same direction as the vertex normal and negative otherwise. """
         return lib_py_gel.mean_curvature(self.obj, vid, use_mixed_area)
-    def principal_curvatures(self, vid: int, use_opposite_vertices: bool = True,
-                             use_weights: bool = True) -> tuple[float, float, ndarray, ndarray]:
+    def principal_curvatures(self, vid: int, use_opposite_vertices: bool = False,
+                             use_weights: bool = True,
+                             use_linear_terms: bool = False) -> tuple[float, float, ndarray, ndarray]:
         """ Returns the principal curvatures of vertex vid. The principal curvatures
-        are computed by fitting a quadratic polynomial surface to the vertex and its
-        one-ring. If use_opposite_vertices is True, the fit also includes the vertex
-        across each link edge when that vertex exists. If use_weights is True, each
-        sample has Gaussian weight exp(-d^2 / d2), where d is its distance from the
-        vertex and d2 is the mean squared distance of the one-ring. Otherwise every
-        sample has weight one. From the coefficients, we obtain the shape operator and
+        are computed by fitting a polynomial surface to the vertex and its
+        one-ring. The default fit uses that one-ring, Gaussian weights, and only
+        the quadratic terms. If use_opposite_vertices is True, the fit also includes
+        the vertex across each link edge when that vertex exists. If use_weights is
+        True, each sample has Gaussian weight exp(-d^2 / d2), where d is its distance
+        from the vertex and d2 is the mean squared distance of the one-ring. Otherwise
+        every sample has weight one. If use_linear_terms is True, the polynomial has
+        linear terms as well as the quadratic terms. If it is False, only the quadratic
+        terms are fitted. From the coefficients, we obtain the shape operator and
         the principal curvatures are the eigenvalues of the shape operator. The directions
         are the eigenvectors. The function returns a tuple consiting of four values:
         min and max principal curvature followed by the corresponding principal directions
         as 3D vectors"""
         pc_data = ndarray(8, dtype=np.float64)
-        lib_py_gel.principal_curvatures(self.obj, vid, pc_data, use_opposite_vertices, use_weights)
+        lib_py_gel.principal_curvatures(self.obj, vid, pc_data, use_opposite_vertices, use_weights,
+                                        use_linear_terms)
         return (
             pc_data[0],  # min curvature
             pc_data[1],  # max curvature

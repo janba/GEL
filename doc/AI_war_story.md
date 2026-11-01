@@ -127,6 +127,21 @@ I described another approach to Grok which was based on first finding corners (a
 
 This was much more efficient, but ultimately some of the desired faces from the Gabriel Graph remain very hard to find.
 
+## Interactive Programs
+
+I have developed two applications whose functionality depends a lot on user interaction. It is much more time consuming - but also more interesting to develop those with AI.
+
+### Tracing geodesics. 
+I developed a small app for tracing the shortest path between two points on a triangle mesh. It is based on a technique called Geodesics in Heat by Crane. The method works by finding a distance field to the target point of the geodesic and then tracing back along the gradients of the distance field. 
+
+A single prompt was enough to make the basic application. However, the resulting geodesics had some kinks near the target point. This was surprisingly hard to fix and took many prompts. The reason being that validation required both user interaction and also insight into how the method works. The problem turned out to be related to vanishing gradients of the heat flow solution.
+
+### Markdown Editor
+
+I needed a Markdown editor with a very simple interface that would work well both on a computer and an ipad. I wanted a WYSIWYG experience like Obsidian but not the constraints of an app that is developed for note taking - more something like an old school word processor. All the components needed exist as open source APIs but the precise set of features and tools requires careful thought. When editing in WYSIWYG mode the behavior you want when the user clicks a key is often not obvious.
+
+The role of the human programmer is purely testing and feature requests. I had no control over the typescript - indeed I don't know typescript.
+
 ## Main takeaways:
 - **Don't touch those CMake files**. AI is a godsend when it comes to build files. Don't touch them, just let AI deal with that. However, be aware that what you ask for might not be exactly what you want.
 - **Generative AI makes an entire vertical slice**, right from the kernel changes to the UI. That is super helpful.
@@ -135,3 +150,4 @@ This was much more efficient, but ultimately some of the desired faces from the 
 - **AI cannot code what you do not understand**. My first solution did not work and Grok could not fix my idea. I have seen this before when I tried to use AI to generate ML-based texture synthesis (mostly Copilot though). The programs would work, but they would not synthesize textures.
 - **Throwaway code is cheap**. Since you do not author the code, throwing it away becomes much less painful. This is perhaps the benefit as it leaves you free to explore. Ultimately, the Delaunay Graph is a better starting point for mesh generation it seems now and the ability to play with the algorithms really helped bring clarity.
 - **AI consolidates**. Deep structural changes are often very costly, and they have to be very beneficial to be worthwhile if human coders are to make them. The same is not true, if an AI does most of the programming. This means that with AI we might be able to make much more well-structured robust code bases.
+- **The AI is largely blind**. In many cases, we test code using the visual output to determine if it works as desired. While the AI is not fully blind - it can make tests and even generate images to analyze - it often does not 

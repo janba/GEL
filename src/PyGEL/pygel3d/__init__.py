@@ -215,7 +215,7 @@ lib_py_gel.gaussian_curvature.restype = ct.c_double
 lib_py_gel.gaussian_curvature.argtypes = (ct.c_void_p, ct.c_size_t, ct.c_bool)
 lib_py_gel.mean_curvature.restype = ct.c_double
 lib_py_gel.mean_curvature.argtypes = (ct.c_void_p, ct.c_size_t, ct.c_bool)
-lib_py_gel.principal_curvatures.argtypes = (ct.c_void_p, ct.c_size_t, ndpointer(dtype=np.float64, shape=(8,)), ct.c_bool, ct.c_bool)
+lib_py_gel.principal_curvatures.argtypes = (ct.c_void_p, ct.c_size_t, ndpointer(dtype=np.float64, shape=(8,)), ct.c_bool, ct.c_bool, ct.c_bool)
 
 
 lib_py_gel.total_area.restype = ct.c_double

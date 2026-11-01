@@ -360,9 +360,11 @@ double mean_curvature(const Manifold_ptr m_ptr, size_t _v, bool use_mixed_area){
 }
 
 void principal_curvatures(const Manifold_ptr m_ptr, size_t _v, double* curv_info,
-                          bool use_opposite_vertices, bool use_weights){
+                          bool use_opposite_vertices, bool use_weights,
+                          bool use_linear_terms){
     Manifold* m = reinterpret_cast<Manifold*>(m_ptr);
-    PrincipalCurvatures pc = principal_curvatures(*m, VertexID(_v), use_opposite_vertices, use_weights);
+    PrincipalCurvatures pc = principal_curvatures(*m, VertexID(_v), use_opposite_vertices, use_weights,
+                                                  use_linear_terms);
     curv_info[0] = pc.min_curvature;
     curv_info[1] = pc.max_curvature;
     curv_info[2] = pc.min_curv_direction[0];

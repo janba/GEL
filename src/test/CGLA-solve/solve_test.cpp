@@ -377,6 +377,9 @@ TEST_CASE("principal curvatures of an axis-aligned paraboloid")
     check_principal(pc, 0.5, 2.0, Vec3d(1, 0, 0), Vec3d(0, 1, 0), 1e-6, 0.999);
     CHECK(std::abs(dot(pc.min_curv_direction, normal)) < 1e-6);
     CHECK(std::abs(dot(pc.max_curv_direction, normal)) < 1e-6);
+
+    const auto quadratic = HMesh::principal_curvatures(mesh, center, true, true, false);
+    check_principal(quadratic, 0.5, 2.0, Vec3d(1, 0, 0), Vec3d(0, 1, 0), 1e-6, 0.999);
 }
 
 TEST_CASE("principal curvatures follow the tangent frame")
@@ -501,6 +504,6 @@ TEST_CASE("a missing opposite vertex is skipped")
     REQUIRE(center != HMesh::InvalidVertexID);
     REQUIRE(outers.size() == 7);
 
-    const auto pc = HMesh::principal_curvatures(mesh, center);
+    const auto pc = HMesh::principal_curvatures(mesh, center, true);
     check_principal(pc, 0.5, 2.0, Vec3d(1, 0, 0), Vec3d(0, 1, 0), 1e-6, 0.999);
 }

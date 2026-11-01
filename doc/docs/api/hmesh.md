@@ -114,7 +114,7 @@ m = hmesh.x3d_load("model.x3d")
 ### Curvature
 - `gaussian_curvature(mesh, vertex_id, use_mixed_area=True)` - Gaussian curvature at a vertex. The denominator is the mixed area, or the barycentric area when `use_mixed_area` is false.
 - `mean_curvature(mesh, vertex_id, use_mixed_area=True)` - Mean curvature at a vertex, with the same area choice.
-- `principal_curvatures(mesh, vertex_id, use_opposite_vertices=True, use_weights=True)` - Principal curvatures from a paraboloid fit. `use_opposite_vertices` adds the vertex across each link edge. `use_weights` applies the Gaussian distance weight.
+- `principal_curvatures(mesh, vertex_id, use_opposite_vertices=False, use_weights=True, use_linear_terms=False)` - Principal curvatures from a paraboloid fit. The default samples are the one-ring, with a Gaussian distance weight, fitted by the quadratic terms only. `use_opposite_vertices` adds the vertex across each link edge. `use_linear_terms` fits the linear terms in the same system.
 
 ### Normals
 - `vertex_normal(mesh, vertex_id)` - Vertex normal

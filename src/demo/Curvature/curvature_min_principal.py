@@ -2,9 +2,11 @@
 
 The mesh is data/Solids/torus.obj: a torus of revolution about the Y axis
 with major radius 1 and minor radius 1/2. Vertex normals point out of the
-solid. Four scalar fields are shown in one window, one after another:
-the analytical value, the one-ring paraboloid fit, the same fit with the
-opposite vertex of each link edge, and that fit with Gaussian weights.
+solid. The analytical value is shown first. Then eight paraboloid fits.
+One axis is the stencil: the one-ring, or the one-ring plus the vertex
+across each link edge. Another is the polynomial: quadratic terms only, or
+those terms together with the linear terms. The third is the sample weight:
+uniform, or a Gaussian of distance from the vertex.
 """
 
 from pygel3d import hmesh, gl_display as gl
@@ -28,9 +30,10 @@ def analytical_min_curvature(m):
     return (rho - R) / (r * rho)
 
 
-def min_principal(m, use_opposite_vertices, use_weights):
+def min_principal(m, use_opposite_vertices, use_weights, use_linear_terms):
+    """Minimum principal curvature for one cell of the comparison."""
     return array([
-        m.principal_curvatures(v, use_opposite_vertices, use_weights)[0]
+        m.principal_curvatures(v, use_opposite_vertices, use_weights, use_linear_terms)[0]
         for v in m.vertices()
     ])
 
@@ -49,12 +52,15 @@ m = hmesh.load(fn)
 hmesh.triangulate(m)
 
 k_ref = analytical_min_curvature(m)
-k_ring = min_principal(m, use_opposite_vertices=False, use_weights=False)
-k_flaps = min_principal(m, use_opposite_vertices=True, use_weights=False)
-k_weighted = min_principal(m, use_opposite_vertices=True, use_weights=True)
+stencils = ((False, "one ring"), (True, "one ring + flaps"))
+polynomials = ((False, "quadratic"), (True, "quadratic + linear"))
+weights = ((False, "unweighted"), (True, "weighted"))
 
 viewer = gl.Viewer()
 show_scalar(viewer, m, "Displaying analytical minimum principal curvature", k_ref)
-show_scalar(viewer, m, "Displaying minimum principal curvature (one ring)", k_ring, k_ref)
-show_scalar(viewer, m, "Displaying minimum principal curvature (one ring + flaps)", k_flaps, k_ref)
-show_scalar(viewer, m, "Displaying minimum principal curvature (one ring + flaps + weights)", k_weighted, k_ref)
+for use_flaps, stencil in stencils:
+    for use_linear, polynomial in polynomials:
+        for use_weights, weight in weights:
+            label = stencil + ", " + polynomial + ", " + weight
+            values = min_principal(m, use_flaps, use_weights, use_linear)
+            show_scalar(viewer, m, "Displaying minimum principal curvature (" + label + ")", values, k_ref)
