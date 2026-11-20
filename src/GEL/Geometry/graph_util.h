@@ -83,6 +83,36 @@ namespace Geometry {
      */
      AMGraph3D voxel_graph_from_mesh(HMesh::Manifold& m, int res);
 
+    /**
+     @brief Convert a graph to a mesh using convolution surfaces.
+     @param g the input graph
+     @param m the output mesh
+     @param grid_res the resolution of the voxel grid used in the conversion
+     @param fudge is added to each node radius
+     @param tau is the threshold for isosurface extraction
+     @param radii node radii indexed by node id. Empty selects the legacy green channel of `node_color`.
+
+     Each edge is rasterized as a cone whose radius interpolates the endpoint radii.
+     The radius of node n is `radii[n]` when `radii` is non-empty, and otherwise `g.node_color[n][1]`.
+     */
+    void graph_to_mesh_iso(const AMGraph3D& g, HMesh::Manifold& m, size_t grid_res, float fudge, float tau,
+                           const AttribVecDouble& radii = AttribVecDouble());
+
+    /**
+     @brief Convert a graph to a mesh of cone stubs.
+     @param g the input graph
+     @param m the output mesh
+     @param fudge is added to each node radius
+     @param radii node radii indexed by node id. Empty selects the legacy green channel of `node_color`.
+     @param sides number of quads around each edge. The default, 6, matches the previous fixed tessellation.
+
+     Each edge becomes a cone stub. The radius of node n is `radii[n]` when `radii` is non-empty,
+     and otherwise `g.node_color[n][1]`. A `sides` value below 3 clears `m` and adds no faces.
+     */
+    void graph_to_mesh_cyl(const AMGraph3D& g, HMesh::Manifold& m, float fudge,
+                           const AttribVecDouble& radii = AttribVecDouble(),
+                           int sides = 6);
+
     /** Convert a node set from unordered representation to ordered. This makes it possible to count the number of shared
      nodes in linear time. */
     NodeSet order(const NodeSetUnordered& s);

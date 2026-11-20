@@ -848,20 +848,56 @@ def graph_to_feq(g: Graph, node_radii: ArrayLike | float | None = None, symmetri
 # Creating an alias for backward compatibility
 skeleton_to_feq = graph_to_feq
 
-def graph_to_cylinders(g: Graph, fudge: float = 0.0) -> Manifold:
+def _node_radii(g: Graph, node_radii: ArrayLike | float | None):
+    """ Return (array, count) for the native radius argument.
+
+    A count of 0 asks the native function to read each radius from the green
+    channel of that node's color. A scalar is broadcast to every node.
+    """
+    if node_radii is None:
+        return None, 0
+    n = len(g.nodes())
+    arr = np.asarray(node_radii, dtype=np.float64)
+    if arr.ndim == 0:
+        if n == 0:
+            return None, 0
+        return np.full(n, float(arr), dtype=np.float64), n
+    arr = np.ascontiguousarray(arr.reshape(-1))
+    if arr.size == 0:
+        return None, 0
+    if arr.size != n:
+        raise ValueError(f"node_radii has length {arr.size}; the graph has {n} nodes")
+    return arr, n
+
+def _radii_pointer(radii):
+    if radii is None:
+        return None
+    return radii.ctypes.data_as(ct.POINTER(ct.c_double))
+
+def graph_to_cylinders(g: Graph, fudge: float = 0.0, node_radii: ArrayLike | float | None = None, sides: int = 6) -> Manifold:
     """ Creates a Manifold mesh from the graph. The first argument, g, is the
     graph we want converted, and fudge is a constant that is used to increase the radius
-    of every node. This is useful if the radii are 0. """
+    of every node. This is useful if the radii are 0. node_radii is one radius per node,
+    or a single radius used for every node. When node_radii is omitted or empty, each
+    radius is read from the green channel of that node's color. sides is the number of
+    quads around each edge. The default is 6. """
+    if sides < 3:
+        raise ValueError("sides must be at least 3")
     m = Manifold()
-    lib_py_gel.graph_to_mesh_cyl(g.obj, m.obj, fudge)
+    radii, n_radii = _node_radii(g, node_radii)
+    lib_py_gel.graph_to_mesh_cyl(g.obj, m.obj, fudge, _radii_pointer(radii), n_radii, sides)
     return m
 
-def graph_to_isosurface(g: Graph, fudge: float = 0.0, res: int = 256) -> Manifold:
+def graph_to_isosurface(g: Graph, fudge: float = 0.0, res: int = 256, node_radii: ArrayLike | float | None = None) -> Manifold:
     """ Creates a Manifold mesh from the graph. The first argument, g, is the
     graph we want converted, and fudge is a constant that is used to increase the radius
-    of every node. This is useful if the radii are 0. """
+    of every node. This is useful if the radii are 0. res is the voxel resolution along
+    the longest side of the bounding box. node_radii is one radius per node, or a single
+    radius used for every node. When node_radii is omitted or empty, each radius is read
+    from the green channel of that node's color. """
     m = Manifold()
-    lib_py_gel.graph_to_mesh_iso(g.obj, m.obj, fudge, res)
+    radii, n_radii = _node_radii(g, node_radii)
+    lib_py_gel.graph_to_mesh_iso(g.obj, m.obj, fudge, res, _radii_pointer(radii), n_radii)
     return m
 
 # def non_rigid_registration(m, ref_mesh):

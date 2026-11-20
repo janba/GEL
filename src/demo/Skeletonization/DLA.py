@@ -58,9 +58,11 @@ for t in linspace(0, 1, 1500):
 for i in g.nodes():
     if not fixed[i]:
         g.remove_node(i)
-graph.saturate(g, hops=3, rad=0.005)
+graph.saturate(g, hops=3, rad=0.0002)
 # graph.smooth(g, iter=10, alpha=0.1)
-viewer.display(g)
+radii =  [0.002] * len(g.nodes())
+m_complete = hmesh.graph_to_cylinders(g, node_radii=radii)
+viewer.display(m_complete)
 s = graph.MSLS_skeleton(g)
 
 # Display the skeleton in a new viewer. We clone the controller from the first viewer

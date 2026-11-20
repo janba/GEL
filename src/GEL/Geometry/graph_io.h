@@ -11,7 +11,6 @@
 
 #include <string>
 #include <GEL/Geometry/Graph.h>
-#include <GEL/HMesh/HMesh.h>
 
 namespace  Geometry {
 
@@ -45,32 +44,6 @@ namespace  Geometry {
      The points are assumed to be stored in a  very simple text format where each
      point is stored as three numbers on a separate line.*/
     AMGraph3D graph_from_points(const std::string& file_name, double rad, int N_closest);
-
-    /**
-     @brief Convert a graph to a mesh using convolution surfaces.
-     @param g the input graph
-     @param m the output mesh
-     @param grid_res the resolution of the voxel grid used in the conversion
-     @param fudge is the number added to node size
-     @param tau is the threshold for isosurface extraction
-     
-     This function converts a graph to a skeleton by way of a convolution surface sampled on a voxel grid.
-     So where do we get the radius of each node. Well, this is currently stored as the green color in the color associated with each node.
-     That is an unfortunate hack, but there you are.
-     */
-    void graph_to_mesh_iso(const AMGraph3D& g, HMesh::Manifold& m, size_t grid_res, float fudge, float tau);
-
-    /**
-    @brief Convert a graph to a mesh using cone stubs.
-    @param g the input graph
-    @param m the output mesh
-    @param fudge is the number added to node size
-
-    This function converts a graph to a skeleton by representing each edge as a cone stub.
-    So where do we get the radius of each node. Well, this is currently stored as the green color in the color associated with each node.
-    That is an unfortunate hack, but there you are.
-    */
-    void graph_to_mesh_cyl(const AMGraph3D& g, HMesh::Manifold& m, float fudge);
 
     /** Save a graph in the ply format. This simplistic ply saver actually does not output the mesh connectivity but just
      the point cloud. The raison d'etre is that some codes for skeletonization of point clouds take ply files as input, so we

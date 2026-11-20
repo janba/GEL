@@ -106,21 +106,26 @@ def save(fn: str, g: Graph) -> bool:
     s = ct.c_char_p(fn.encode('utf-8'))
     return lib_py_gel.graph_save(g.obj, s)
 
-def to_mesh_cyl(g: Graph, fudge: float = 0.0) -> Manifold:
+def to_mesh_cyl(g: Graph, fudge: float = 0.0, node_radii: ArrayLike | float | None = None, sides: int = 6) -> Manifold:
     """ Convert a graph to a cylindrical mesh.
 
     This is a compatibility wrapper. Prefer ``hmesh.graph_to_cylinders``.
+    ``node_radii`` and ``sides`` are forwarded. When ``node_radii`` is omitted
+    or empty, each radius is read from the green channel of that node's color.
+    ``sides`` defaults to 6.
     """
     from pygel3d.hmesh import graph_to_cylinders
-    return graph_to_cylinders(g, fudge)
+    return graph_to_cylinders(g, fudge, node_radii, sides)
 
-def to_mesh_iso(g: Graph, fudge: float = 0.0, res: int = 256) -> Manifold:
+def to_mesh_iso(g: Graph, fudge: float = 0.0, res: int = 256, node_radii: ArrayLike | float | None = None) -> Manifold:
     """ Convert a graph to an isosurface mesh.
 
     This is a compatibility wrapper. Prefer ``hmesh.graph_to_isosurface``.
+    ``node_radii`` is forwarded. When it is omitted or empty, each radius is
+    read from the green channel of that node's color.
     """
     from pygel3d.hmesh import graph_to_isosurface
-    return graph_to_isosurface(g, fudge, res)
+    return graph_to_isosurface(g, fudge, res, node_radii)
 
 
 def smooth(g: Graph, num_iter: int = 1, alpha: float = 1.0):

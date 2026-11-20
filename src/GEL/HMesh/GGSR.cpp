@@ -410,7 +410,9 @@ int reconstruct(const std::vector<Vec3>& points, const GGSROpts& opts, Manifold&
             corners.push_back(points[id]);
         result.add_face(corners);
     }
-    stitch_mesh(result, 1e-8);
+    // Temporarily off so the mesh is the raw traced faces. Coincident
+    // boundary vertices are left unjoined.
+    // stitch_mesh(result, 1e-8);
     result.cleanup();
 
     const int count = static_cast<int>(faces.size());

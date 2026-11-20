@@ -52,16 +52,30 @@ bool graph_save(Graph_ptr _g_ptr, const char* _file_name) {
     return Geometry::graph_save(file_name, *g_ptr);
 }
 
-void graph_to_mesh_cyl(Graph_ptr _g_ptr, Manifold_ptr _m_ptr, float fudge) {
-    AMGraph3D* g_ptr = reinterpret_cast<AMGraph3D*>(_g_ptr);
-    Manifold* m_ptr = reinterpret_cast<Manifold*>(_m_ptr);
-    graph_to_mesh_cyl(*g_ptr, *m_ptr, fudge);
+namespace {
+
+AttribVecDouble radii_attrib(const double* radii, size_t n_radii)
+{
+    if (radii == nullptr || n_radii == 0)
+        return {};
+    AttribVecDouble attrib(n_radii, 0.0);
+    for (size_t i = 0; i < n_radii; ++i)
+        attrib[AMGraph::NodeID(i)] = radii[i];
+    return attrib;
 }
 
-void graph_to_mesh_iso(Graph_ptr _g_ptr, Manifold_ptr _m_ptr, float fudge, size_t grid_res) {
+}
+
+void graph_to_mesh_cyl(Graph_ptr _g_ptr, Manifold_ptr _m_ptr, float fudge, const double* radii, size_t n_radii, int sides) {
     AMGraph3D* g_ptr = reinterpret_cast<AMGraph3D*>(_g_ptr);
     Manifold* m_ptr = reinterpret_cast<Manifold*>(_m_ptr);
-    graph_to_mesh_iso(*g_ptr, *m_ptr, grid_res, fudge, 0.0);
+    Geometry::graph_to_mesh_cyl(*g_ptr, *m_ptr, fudge, radii_attrib(radii, n_radii), sides);
+}
+
+void graph_to_mesh_iso(Graph_ptr _g_ptr, Manifold_ptr _m_ptr, float fudge, size_t grid_res, const double* radii, size_t n_radii) {
+    AMGraph3D* g_ptr = reinterpret_cast<AMGraph3D*>(_g_ptr);
+    Manifold* m_ptr = reinterpret_cast<Manifold*>(_m_ptr);
+    Geometry::graph_to_mesh_iso(*g_ptr, *m_ptr, grid_res, fudge, 0.0, radii_attrib(radii, n_radii));
 }
 
 void graph_smooth(Graph_ptr _g_ptr, const int iter, const float alpha) {

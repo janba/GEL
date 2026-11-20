@@ -70,8 +70,8 @@ g = graph.from_mesh(m)
 
 ### Mesh Conversion
 - `from_mesh(mesh)` - Extract graph from mesh
-- `hmesh.graph_to_cylinders(g, fudge)` - Convert graph to cylindrical mesh
-- `hmesh.graph_to_isosurface(g, fudge)` - Convert graph to an isosurface mesh
+- `hmesh.graph_to_cylinders(g, fudge=0.0, node_radii=None, sides=6)` - Convert graph to a cone-stub mesh. `node_radii` is one radius per node, or one radius for every node. When it is omitted, radii come from the green channel of the node colors. `sides` is the number of quads around each edge.
+- `hmesh.graph_to_isosurface(g, fudge=0.0, res=256, node_radii=None)` - Convert graph to an isosurface mesh. `node_radii` works the same way as for `graph_to_cylinders`.
 
 ## Example Usage
 

@@ -18,7 +18,10 @@
 #include <vector>
 #include <iostream>
 #include <random>
+#include <GEL/CGLA/CGLA.h>
 #include <GEL/HMesh/RSRExperimental.h>
+#include <GEL/HMesh/cleanup.h>
+#include <GEL/HMesh/polygonize.h>
 #include <GEL/Util/Grid2D.h>
 #include <GEL/Util/AttribVec.h>
 #include <GEL/Geometry/Graph.h>
@@ -817,6 +820,109 @@ SpanningForest spanning_forest(const AMGraph3D& g, bool tunnel)
     result.graph = minimum_spanning_forest(g);
     result.forest_seconds = seconds_since(forest_start);
     return result;
+}
+
+namespace {
+
+double node_radius(const AMGraph3D& g, const AttribVecDouble& radii, NodeID n)
+{
+    if (radii.size() == 0)
+        return g.node_color[n][1];
+    return radii[n];
+}
+
+double smooth_step(double tmin, double tmax, double _t) {
+    double t = (_t - tmin) / (tmax - tmin);
+    t = min(1.0, max(0.0, t));
+    return 3 * t * t - 2 * t * t * t;
+}
+
+}
+
+void graph_to_mesh_iso(const AMGraph3D& g, Manifold& m, size_t grid_res, float fudge, float tau,
+                       const AttribVecDouble& radii) {
+
+    double rad_max = 0.0;
+    Vec3d pmin(1e32), pmax(-1e32);
+    for(auto n: g.node_ids())
+        if(g.valid_node_id(n)) {
+            Vec3d p = g.pos[n];
+            double r = node_radius(g, radii, n);
+            rad_max = max(r, rad_max);
+            if(!std::isnan(p[0])) {
+                pmin = v_min(p, pmin);
+                pmax = v_max(p, pmax);
+            }
+        }
+    rad_max += fudge;
+    pmax += Vec3d(rad_max);
+    pmin -= Vec3d(rad_max);
+    Vec3d ratios = pmax-pmin;
+    double long_side = ratios.max_coord();
+    ratios /= long_side;
+    Vec3i dim = Vec3i(double(grid_res)*ratios);
+    RGrid<float> grid(dim,1e32);
+    XForm xform(pmin, pmax, dim, 0.05);
+
+    for(auto n : g.node_ids()) if (g.in_use(n)) {
+        for(auto nb : g.neighbors(n))
+            if(n<nb) {
+                LineSegment ls(g.pos[n], g.pos[nb]);
+                float rad_n = node_radius(g, radii, n) + fudge;
+                float rad_m = node_radius(g, radii, nb) + fudge;
+                float rad_upper = 1.5*max(rad_n,rad_m);
+                Vec3d bbmin = v_min(g.pos[n],g.pos[nb])-Vec3d(rad_upper);
+                Vec3d bbmax = v_max(g.pos[n],g.pos[nb])+Vec3d(rad_upper);
+                Vec3i bbmin_i = v_min(dim - Vec3i(1), v_max(Vec3i(0), Vec3i(xform.apply(bbmin))));
+                Vec3i bbmax_i = v_min(dim - Vec3i(1), v_max(Vec3i(0), Vec3i(xform.apply(bbmax))));
+
+                for(Vec3i pi: Range3D(bbmin_i,bbmax_i))  {
+                    Vec3d p = xform.inverse(Vec3d(pi));
+                    auto lp = ls.sqr_distance(p);
+                    auto t = smooth_step(0.0, 1.0, lp.t);
+                    float rad = rad_n * (1.0 - t) + rad_m * t;
+                    grid[pi] = min(grid[pi],float(sqrt(lp.sqr_dist)-rad));
+                }
+            }
+    }
+
+    cout << "Done!" << endl;
+    cout << "Meshing ..." << endl;
+    cout << grid.get_dims() << endl;
+    m = volume_polygonize(xform, grid, tau, true, false, true);
+    cout << "Done!" << endl;
+}
+
+void graph_to_mesh_cyl(const AMGraph3D& g, HMesh::Manifold& m, float fudge,
+                       const AttribVecDouble& radii, int sides) {
+    m.clear();
+    if (sides < 3)
+        return;
+    for(auto n: g.node_ids())
+        for(auto nn: g.neighbors(n))
+            if(n<nn)
+            {
+                Vec3d p_n = g.pos[n];
+                double w0 = node_radius(g, radii, n) + fudge;
+                double w1 = node_radius(g, radii, nn) + fudge;
+                Vec3d edge_vec = (g.pos[nn] - g.pos[n]);
+                Vec3d X,Y;
+                orthogonal(normalize(edge_vec), X, Y);
+                double len = length(edge_vec);
+                Mat3x3d M = transpose(Mat3x3d(X,Y,normalize(edge_vec)));
+                const int N = sides;
+                double d_alpha = 2.0*M_PI/N;
+                for(int i=0;i<N;++i)
+                {
+                    float alpha = i * d_alpha;
+                    Vec3d p0 = M * Vec3d(w0*cos(alpha), w0*sin(alpha), 0) + p_n;
+                    Vec3d p1 = M * Vec3d(w1*cos(alpha), w1*sin(alpha), len) + p_n;
+                    Vec3d p2 = M * Vec3d(w0*cos(alpha+d_alpha), w0*sin(alpha+d_alpha), 0) + p_n;
+                    Vec3d p3 = M * Vec3d(w1*cos(alpha+d_alpha), w1*sin(alpha+d_alpha), len) + p_n;
+                    m.add_face({p0,p2,p3,p1});
+                }
+            }
+    stitch_mesh(m, 1e-7);
 }
 
 //void all_symmetry_pairs(AMGraph3D& g, double threshold) {
