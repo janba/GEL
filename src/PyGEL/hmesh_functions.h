@@ -167,9 +167,11 @@ extern "C" {
 
     /// Gabriel graph surface reconstruction. `vertices` is a Fortran (N, 3)
     /// array. The Gabriel radius is `radius_factor` times the median
-    /// nearest-neighbor distance. `max_edges` is the maximum number of edges
-    /// on a traced face.
-    /// Prints `GGSR mst edges: M` and `GGSR faces: N`.
+    /// nearest-neighbor distance. `max_edges` is the maximum number of steps
+    /// in each of the two walks grown from a corner. The default is 5.
+    /// Prints `GGSR mode: M`, `GGSR corners: K`, `GGSR candidates: C`,
+    /// `GGSR mst edges`, and `GGSR faces: N`. `N` is the number of polygons
+    /// kept in the mesh. `C` is the number of traced cycles.
     DLLEXPORT void ggsr_recon(Manifold_ptr m_ptr, double* vertices, int vertex_count,
         double radius_factor, int max_edges);
 

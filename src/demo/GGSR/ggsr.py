@@ -6,7 +6,8 @@ With no file, 400 points on the unit sphere are reconstructed and shown.
 The window draws the mesh and the tunnel-weighted spanning forest of the
 radius-limited Gabriel graph. The radius is FACTOR times the median
 nearest-neighbor distance. The default factor is 4. `--edges` is the
-maximum number of edges on a traced face. The default is 10. An .obj
+maximum number of steps in each of the two walks grown from a corner.
+The default is 5. An .obj
 point cloud uses each line whose first word is v. The mesh is written to
 out.obj when no output path is given. Reconstruction prints
 `GGSR mst edges: M` and `GGSR faces: N`.
@@ -43,7 +44,7 @@ def read_obj_vertices(path):
 
 def parse_args(argv):
     radius_factor = 4.0
-    max_edges = 10
+    max_edges = 5
     positional = []
     index = 0
     while index < len(argv):
@@ -56,7 +57,7 @@ def parse_args(argv):
             continue
         if arg == "--edges":
             if index + 1 >= len(argv):
-                raise SystemExit("--edges needs a maximum length")
+                raise SystemExit("--edges needs a step limit")
             max_edges = int(argv[index + 1])
             index += 2
             continue
@@ -97,14 +98,14 @@ def main():
     forest, *_ = minimum_spanning_forest(graph, True)
     print(
         f"{source}: {len(points)} points, radius factor {radius_factor}, "
-        f"radius {radius:.6g}, max edges {max_edges}, "
+        f"radius {radius:.6g}, steps per side {max_edges}, "
         f"{graph.no_edges()} Gabriel edges, {forest.no_edges()} mst edges, "
         f"{len(mesh.vertices())} vertices, {len(mesh.faces())} faces, "
         f"{count_boundary_curves(mesh)} boundary curves, "
         f"valid={valid(mesh)}"
     )
     save(output, mesh)
-    gl.Viewer().display(mesh, forest, smooth=False, mode="n")
+    gl.Viewer().display(mesh, smooth=False, mode='w')
 
 
 if __name__ == "__main__":

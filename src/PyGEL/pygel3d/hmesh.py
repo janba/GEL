@@ -1184,7 +1184,7 @@ def lrsr_recon(vertices: ArrayLike, radius_factor: float = 4.0) -> Manifold:
     lib_py_gel.lrsr_recon(m.obj, vertices_data, n_vertices, float(radius_factor))
     return m
 
-def ggsr_recon(vertices: ArrayLike, radius_factor: float = 4.0, max_edges: int = 10) -> Manifold:
+def ggsr_recon(vertices: ArrayLike, radius_factor: float = 4.0, max_edges: int = 5) -> Manifold:
     """ Gabriel graph surface reconstruction.
 
         `vertices` is the point cloud. The Gabriel radius is `radius_factor`
@@ -1194,28 +1194,43 @@ def ggsr_recon(vertices: ArrayLike, radius_factor: float = 4.0, max_edges: int =
         forest of that graph is built next, one tree per component. An edge
         of length `l` costs `l * (1 + |ê·n| + |ê·m|)`. `GGSR mst edges: M`
         is the number of forest edges. Face finding walks the full Gabriel
-        graph. At each vertex, every pair of incident edges is a corner.
-        Walks are seeded from those corners and traced from both edges.
-        The cross product of the two edges sets the normal, with the corner
-        to the left of travel. At each later vertex every other incident
-        edge is a candidate. A positive turn back to an earlier vertex of
-        the same walk closes that shorter cycle. Otherwise a positive turn
-        whose far vertex is adjacent to the start
-        is taken, since the cycle then closes on the next step. The shortest
-        of those cycles wins. Otherwise the greatest signed turn in the
-        plane perpendicular to the running normal is taken. Equal turns
-        keep the smaller neighbor id. The normal then follows that corner,
-        staying in the same hemisphere. Tracing stops when the walk returns
-        to its start or the next edge would pass `max_edges`. A finished
-        cycle is simple and has at least three edges. The tracer can claim
-        each corner of that cycle and refuse to start from or step onto a
-        claimed corner. That single-use check is currently switched off, so
-        one corner may belong to several cycles. Each undirected
-        cycle is kept once, starting at its least vertex id and leaving
-        toward the smaller cycle neighbor. Not every cycle is found. The
-        polygons are stitched into one mesh, and each connected set of
-        faces is oriented so a shared edge is traversed in opposite
-        directions. `GGSR faces: N` is the number of cycles.
+        graph. At each vertex, every pair of incident edges is a corner,
+        and that corner produces at most one candidate. A corner is dropped
+        when another incident edge projects between its two edges and the
+        angle between that edge and the corner plane is smaller than the
+        angle between the two edges. Two walks leave along the edges that
+        remain, at most `max_edges` steps each, counting the edge that
+        leaves the corner. The walks alternate and are depth first. The
+        lower-id edge moves first. An outgoing edge is tried in order of
+        its length times its angle with the corner plane. The smallest
+        product is first, and an equal product keeps the smaller neighbor
+        id. The first vertex shared by the two walks closes the face. The
+        polygon traces both walks from that vertex back to the corner. A
+        branch dies when it repeats a vertex or would pass `max_edges`. A
+        finished cycle is simple, contains both edges of the corner, and
+        has at least three edges. The tracer can claim each corner of that
+        cycle and refuse to start from or step onto a claimed corner. That
+        single-use check is currently switched off, so one corner may
+        belong to several cycles. Each undirected cycle is kept once,
+        starting at its least vertex id and leaving toward the smaller
+        cycle neighbor. Not every cycle is found.
+        Those cycles are candidates. The mesh keeps a subset. The mode is
+        `kGrowthMode` in `GGSR.cpp` and defaults to 2. A candidate is ranked
+        on one side of an edge by its perimeter divided by the absolute
+        cosine between its Newell normal and the edge normal. The queue
+        multiplies that score by `2 - cos(alpha)` for each polygon already
+        stored across one of its edges. Accepting a polygon occupies one
+        side of every edge it uses. An edge holds at most one polygon per
+        side and never a third. Mode 2 emits the lowest-scoring polygon on
+        any Gabriel edge and grows across free sides, with each new winding
+        opposite its parent. Mode 1 also offers both sides of every forest
+        edge. Mode 3 drains the forest before opening any other edge, then
+        grows like mode 2. Each connected set of kept polygons is oriented
+        so a shared edge is traversed in opposite directions. Vertices
+        within `1e-8` are stitched, then cleanup runs.
+        `GGSR mode: M` is the selected queue. `GGSR corners: K` is the
+        number of corners that remain. `GGSR candidates: C` is the number
+        of traced cycles. `GGSR faces: N` is the number of polygons kept.
     """
     m = Manifold()
     vertices_data, n_vertices = _as_vec3_f(vertices)
