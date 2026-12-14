@@ -1,7 +1,18 @@
 cmake_minimum_required(VERSION 3.25)
-if(APPLE)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING
-        "Minimum macOS version" FORCE)
+# Default to arm64;x86_64 and macOS 11 for native top-level builds unless
+# -D options or the environment variables choose their own.
+if(APPLE AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR
+        AND NOT CMAKE_TOOLCHAIN_FILE AND NOT CMAKE_SYSTEM_NAME)
+    if(NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET
+            AND "$ENV{MACOSX_DEPLOYMENT_TARGET}" STREQUAL "")
+        set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING
+            "Minimum macOS version")
+    endif()
+    if(NOT DEFINED CMAKE_OSX_ARCHITECTURES
+            AND "$ENV{CMAKE_OSX_ARCHITECTURES}" STREQUAL "")
+        set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING
+            "Build architectures for MacOS")
+    endif()
 endif()
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" GEL_VERSION)
 string(STRIP "${GEL_VERSION}" GEL_VERSION)
@@ -26,10 +37,6 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
-
-if (CMAKE_SYSTEM_NAME STREQUAL "Darwin")
-    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Build architectures for MacOS" FORCE)
-endif ()
 
 option(Use_GLGraphics "Compile the OpenGL Viewer" ON)
 if (Use_GLGraphics)
